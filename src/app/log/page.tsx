@@ -1,0 +1,80 @@
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/lib/auth/actions";
+import BoxManager from "./BoxManager";
+import DailyEntryForm from "./DailyEntryForm";
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export default async function LogPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return null;
+  }
+
+  const date = todayIso();
+
+  const [{ data: boxes }, { data: account }] = await Promise.all([
+    supabase
+      .from("household_boxes")
+      .select("id, label")
+      .order("label", { ascending: true }),
+    supabase
+      .from("accounts")
+      .select("home_location")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
+
+  const boxIds = (boxes ?? []).map((b) => b.id);
+  const { data: entries } =
+    boxIds.length > 0
+      ? await supabase
+          .from("daily_entries")
+          .select("box_id, entry_type, text_content")
+          .eq("date", date)
+          .in("box_id", boxIds)
+      : { data: [] };
+
+  const homeLocation = account?.home_location as
+    | { source?: string; postal_code?: string | null }
+    | null
+    | undefined;
+  const initialPostalCode =
+    homeLocation?.source === "manual" ? homeLocation.postal_code ?? "" : "";
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-10">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Today&apos;s check-in</h1>
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="text-sm font-medium text-zinc-600 underline dark:text-zinc-400"
+          >
+            Sign out
+          </button>
+        </form>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">Household</h2>
+        <BoxManager boxes={boxes ?? []} />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">Log for {date}</h2>
+        <DailyEntryForm
+          boxes={boxes ?? []}
+          existingEntries={entries ?? []}
+          initialPostalCode={initialPostalCode}
+        />
+      </section>
+    </div>
+  );
+}
