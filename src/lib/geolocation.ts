@@ -10,6 +10,15 @@ export type LocationSnapshot = {
   longitude: number | null;
 };
 
+/** A place resolved via Mapbox's Search Box API — real coordinates, not free text. */
+export type ResolvedPlace = {
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  latitude: number;
+  longitude: number;
+};
+
 /**
  * Vercel populates x-vercel-ip-* headers on every request at the edge —
  * no external geolocation API call needed. These headers are absent in
@@ -48,22 +57,24 @@ export async function ipLocation(): Promise<LocationSnapshot> {
 }
 
 /**
- * Manual city, when provided, always wins over IP geolocation. City
- * (not postal code) is the override field since postal codes aren't
- * universal — plenty of countries don't use them.
+ * A manual override, when provided, always wins over IP geolocation.
+ * It must be a place resolved via Mapbox autocomplete (real
+ * coordinates) rather than raw typed text — free text doesn't
+ * disambiguate "Stamford" (there are several) or tie to a lat/lon for
+ * later aggregation.
  */
 export async function resolveLocation(
-  manualCity: string | null,
+  manualPlace: ResolvedPlace | null,
 ): Promise<LocationSnapshot> {
-  if (manualCity) {
+  if (manualPlace) {
     return {
       source: "manual",
       postal_code: null,
-      city: manualCity,
-      region: null,
-      country: null,
-      latitude: null,
-      longitude: null,
+      city: manualPlace.city,
+      region: manualPlace.region,
+      country: manualPlace.country,
+      latitude: manualPlace.latitude,
+      longitude: manualPlace.longitude,
     };
   }
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { resolveLocation } from "@/lib/geolocation";
+import { resolveLocation, type ResolvedPlace } from "@/lib/geolocation";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -59,7 +59,7 @@ export type SaveDailyEntriesState = { error: string | null; ok: boolean };
 
 export async function saveDailyEntries(
   entries: DailyEntryInput[],
-  manualCity: string,
+  manualPlace: ResolvedPlace | null,
 ): Promise<SaveDailyEntriesState> {
   const supabase = await createClient();
   const {
@@ -67,8 +67,7 @@ export async function saveDailyEntries(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in.", ok: false };
 
-  const trimmedCity = manualCity.trim();
-  const location = await resolveLocation(trimmedCity || null);
+  const location = await resolveLocation(manualPlace);
   const date = todayIso();
 
   const rows = entries

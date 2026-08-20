@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/auth/actions";
-import { ipLocation, describeLocation } from "@/lib/geolocation";
+import { ipLocation, describeLocation, type LocationSnapshot } from "@/lib/geolocation";
 import BoxManager from "./BoxManager";
 import DailyEntryForm from "./DailyEntryForm";
+import type { CityAutocompleteValue } from "./CityAutocomplete";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -42,12 +43,22 @@ export default async function LogPage() {
           .in("box_id", boxIds)
       : { data: [] };
 
-  const homeLocation = account?.home_location as
-    | { source?: string; city?: string | null }
-    | null
-    | undefined;
-  const initialCity =
-    homeLocation?.source === "manual" ? homeLocation.city ?? "" : "";
+  const homeLocation = account?.home_location as LocationSnapshot | null | undefined;
+  const initialCity: CityAutocompleteValue | null =
+    homeLocation?.source === "manual" &&
+    homeLocation.latitude != null &&
+    homeLocation.longitude != null
+      ? {
+          label: describeLocation(homeLocation),
+          place: {
+            city: homeLocation.city,
+            region: homeLocation.region,
+            country: homeLocation.country,
+            latitude: homeLocation.latitude,
+            longitude: homeLocation.longitude,
+          },
+        }
+      : null;
 
   const detectedLocation = describeLocation(await ipLocation());
 

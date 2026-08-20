@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveDailyEntries } from "./actions";
+import CityAutocomplete, { type CityAutocompleteValue } from "./CityAutocomplete";
 
 type Box = { id: string; label: string };
 type ExistingEntry = {
@@ -33,13 +34,13 @@ export default function DailyEntryForm({
 }: {
   boxes: Box[];
   existingEntries: ExistingEntry[];
-  initialCity: string;
+  initialCity: CityAutocompleteValue | null;
   detectedLocation: string;
 }) {
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
     initialRows(boxes, existingEntries),
   );
-  const [city, setCity] = useState(initialCity);
+  const [city, setCity] = useState<CityAutocompleteValue | null>(initialCity);
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ error: string | null; ok: boolean } | null>(
     null,
@@ -68,7 +69,7 @@ export default function DailyEntryForm({
         checked: rows[box.id]?.checked ?? false,
         text: rows[box.id]?.text ?? "",
       }));
-      const res = await saveDailyEntries(entries, city);
+      const res = await saveDailyEntries(entries, city?.place ?? null);
       setResult(res);
     });
   }
@@ -123,14 +124,7 @@ export default function DailyEntryForm({
         <label htmlFor="city" className="text-sm font-medium">
           City (optional override)
         </label>
-        <input
-          id="city"
-          type="text"
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          placeholder="Not correct? Enter your city"
-          className="max-w-xs rounded border border-zinc-300 px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
-        />
+        <CityAutocomplete id="city" initialValue={initialCity} onChange={setCity} />
       </div>
 
       {result?.error ? <p className="text-sm text-red-600">{result.error}</p> : null}
