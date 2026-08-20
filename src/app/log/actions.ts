@@ -59,7 +59,7 @@ export type SaveDailyEntriesState = { error: string | null; ok: boolean };
 
 export async function saveDailyEntries(
   entries: DailyEntryInput[],
-  manualPostalCode: string,
+  manualCity: string,
 ): Promise<SaveDailyEntriesState> {
   const supabase = await createClient();
   const {
@@ -67,8 +67,8 @@ export async function saveDailyEntries(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in.", ok: false };
 
-  const trimmedPostalCode = manualPostalCode.trim();
-  const location = await resolveLocation(trimmedPostalCode || null);
+  const trimmedCity = manualCity.trim();
+  const location = await resolveLocation(trimmedCity || null);
   const date = todayIso();
 
   const rows = entries

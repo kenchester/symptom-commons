@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/auth/actions";
+import { ipLocation, describeLocation } from "@/lib/geolocation";
 import BoxManager from "./BoxManager";
 import DailyEntryForm from "./DailyEntryForm";
 
@@ -42,11 +43,13 @@ export default async function LogPage() {
       : { data: [] };
 
   const homeLocation = account?.home_location as
-    | { source?: string; postal_code?: string | null }
+    | { source?: string; city?: string | null }
     | null
     | undefined;
-  const initialPostalCode =
-    homeLocation?.source === "manual" ? homeLocation.postal_code ?? "" : "";
+  const initialCity =
+    homeLocation?.source === "manual" ? homeLocation.city ?? "" : "";
+
+  const detectedLocation = describeLocation(await ipLocation());
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-10">
@@ -72,7 +75,8 @@ export default async function LogPage() {
         <DailyEntryForm
           boxes={boxes ?? []}
           existingEntries={entries ?? []}
-          initialPostalCode={initialPostalCode}
+          initialCity={initialCity}
+          detectedLocation={detectedLocation}
         />
       </section>
     </div>

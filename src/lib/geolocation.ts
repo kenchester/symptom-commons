@@ -15,7 +15,7 @@ export type LocationSnapshot = {
  * no external geolocation API call needed. These headers are absent in
  * local dev, which is fine (falls back to "unknown").
  */
-async function ipLocation(): Promise<LocationSnapshot> {
+export async function ipLocation(): Promise<LocationSnapshot> {
   const h = await headers();
   const city = h.get("x-vercel-ip-city");
   const country = h.get("x-vercel-ip-country");
@@ -47,15 +47,19 @@ async function ipLocation(): Promise<LocationSnapshot> {
   };
 }
 
-/** Manual postal code, when provided, always wins over IP geolocation. */
+/**
+ * Manual city, when provided, always wins over IP geolocation. City
+ * (not postal code) is the override field since postal codes aren't
+ * universal — plenty of countries don't use them.
+ */
 export async function resolveLocation(
-  manualPostalCode: string | null,
+  manualCity: string | null,
 ): Promise<LocationSnapshot> {
-  if (manualPostalCode) {
+  if (manualCity) {
     return {
       source: "manual",
-      postal_code: manualPostalCode,
-      city: null,
+      postal_code: null,
+      city: manualCity,
       region: null,
       country: null,
       latitude: null,
@@ -64,4 +68,11 @@ export async function resolveLocation(
   }
 
   return ipLocation();
+}
+
+/** Short human-readable summary for showing the user what we detected. */
+export function describeLocation(loc: LocationSnapshot): string {
+  if (loc.source === "unknown") return "Couldn't detect a location";
+  const parts = [loc.city, loc.region, loc.country].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : "Couldn't detect a location";
 }

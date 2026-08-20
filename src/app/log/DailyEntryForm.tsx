@@ -28,16 +28,18 @@ function initialRows(boxes: Box[], existing: ExistingEntry[]) {
 export default function DailyEntryForm({
   boxes,
   existingEntries,
-  initialPostalCode,
+  initialCity,
+  detectedLocation,
 }: {
   boxes: Box[];
   existingEntries: ExistingEntry[];
-  initialPostalCode: string;
+  initialCity: string;
+  detectedLocation: string;
 }) {
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
     initialRows(boxes, existingEntries),
   );
-  const [postalCode, setPostalCode] = useState(initialPostalCode);
+  const [city, setCity] = useState(initialCity);
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ error: string | null; ok: boolean } | null>(
     null,
@@ -66,7 +68,7 @@ export default function DailyEntryForm({
         checked: rows[box.id]?.checked ?? false,
         text: rows[box.id]?.text ?? "",
       }));
-      const res = await saveDailyEntries(entries, postalCode);
+      const res = await saveDailyEntries(entries, city);
       setResult(res);
     });
   }
@@ -112,15 +114,21 @@ export default function DailyEntryForm({
       </ul>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="postal_code" className="text-sm font-medium">
-          Postal code (optional override)
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Detected location (from your IP):{" "}
+          <span className="font-medium text-zinc-950 dark:text-zinc-50">
+            {detectedLocation}
+          </span>
+        </p>
+        <label htmlFor="city" className="text-sm font-medium">
+          City (optional override)
         </label>
         <input
-          id="postal_code"
+          id="city"
           type="text"
-          value={postalCode}
-          onChange={(e) => setPostalCode(e.target.value)}
-          placeholder="Defaults to your approximate IP location"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          placeholder="Not correct? Enter your city"
           className="max-w-xs rounded border border-zinc-300 px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
         />
       </div>
