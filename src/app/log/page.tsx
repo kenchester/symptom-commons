@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/lib/auth/actions";
+import AuthedNav from "@/components/AuthedNav";
 import { ipLocation, describeLocation, type LocationSnapshot } from "@/lib/geolocation";
 import BoxManager from "./BoxManager";
 import DailyEntryForm from "./DailyEntryForm";
@@ -67,19 +66,7 @@ export default async function LogPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-10">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Today&apos;s check-in</h1>
-        <div className="flex items-center gap-4">
-          <Link href="/wallet" className="text-sm font-medium underline">
-            Wallet
-          </Link>
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="text-sm font-medium text-zinc-600 underline dark:text-zinc-400"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
+        <AuthedNav current="log" />
       </div>
 
       <section className="flex flex-col gap-3">
