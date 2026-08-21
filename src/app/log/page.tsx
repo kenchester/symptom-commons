@@ -39,7 +39,7 @@ export default async function LogPage() {
     boxIds.length > 0
       ? await supabase
           .from("daily_entries")
-          .select("box_id, entry_type, text_content")
+          .select("box_id, entry_type, text_content, parsed_tags, needs_review")
           .eq("date", date)
           .in("box_id", boxIds)
       : { data: [] };

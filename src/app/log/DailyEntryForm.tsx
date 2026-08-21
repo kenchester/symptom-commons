@@ -9,6 +9,8 @@ type ExistingEntry = {
   box_id: string;
   entry_type: "no_symptoms" | "text";
   text_content: string | null;
+  parsed_tags: { categories: string[] } | null;
+  needs_review: boolean;
 };
 
 type RowState = { checked: boolean; text: string };
@@ -40,6 +42,7 @@ export default function DailyEntryForm({
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
     initialRows(boxes, existingEntries),
   );
+  const tagsByBox = new Map(existingEntries.map((e) => [e.box_id, e.parsed_tags]));
   const [city, setCity] = useState<CityAutocompleteValue | null>(initialCity);
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ error: string | null; ok: boolean } | null>(
@@ -87,28 +90,49 @@ export default function DailyEntryForm({
       <ul className="flex flex-col gap-3">
         {boxes.map((box) => {
           const row = rows[box.id] ?? { checked: false, text: "" };
+          const existing = existingEntries.find((e) => e.box_id === box.id);
+          const tags = tagsByBox.get(box.id);
           return (
             <li
               key={box.id}
-              className="flex flex-col gap-2 rounded border border-zinc-200 p-3 dark:border-zinc-800 sm:flex-row sm:items-center"
+              className="flex flex-col gap-2 rounded border border-zinc-200 p-3 dark:border-zinc-800"
             >
-              <span className="w-28 shrink-0 font-medium">{box.label}</span>
-              <label className="flex items-center gap-2 text-sm">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <span className="w-28 shrink-0 font-medium">{box.label}</span>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={row.checked}
+                    onChange={(e) => setChecked(box.id, e.target.checked)}
+                  />
+                  No symptoms / feeling good
+                </label>
                 <input
-                  type="checkbox"
-                  checked={row.checked}
-                  onChange={(e) => setChecked(box.id, e.target.checked)}
+                  type="text"
+                  placeholder="Describe any symptoms…"
+                  value={row.text}
+                  disabled={row.checked}
+                  onChange={(e) => setText(box.id, e.target.value)}
+                  className="flex-1 rounded border border-zinc-300 px-3 py-1.5 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900"
                 />
-                No symptoms / feeling good
-              </label>
-              <input
-                type="text"
-                placeholder="Describe any symptoms…"
-                value={row.text}
-                disabled={row.checked}
-                onChange={(e) => setText(box.id, e.target.value)}
-                className="flex-1 rounded border border-zinc-300 px-3 py-1.5 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900"
-              />
+              </div>
+              {existing?.entry_type === "text" ? (
+                <div className="flex flex-col gap-1 pl-0 sm:pl-32">
+                  <p className="text-xs text-zinc-500">
+                    Tags:{" "}
+                    {tags === null || tags === undefined
+                      ? "(not available)"
+                      : tags.categories.length === 0
+                        ? "(none matched)"
+                        : tags.categories.join(", ")}
+                  </p>
+                  {existing.needs_review ? (
+                    <p className="text-xs font-medium text-amber-600">
+                      Flagged for review
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </li>
           );
         })}

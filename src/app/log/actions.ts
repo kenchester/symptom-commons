@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { resolveLocation, type ResolvedPlace } from "@/lib/geolocation";
+import { classifySymptomText } from "@/lib/symptomClassifier";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -70,30 +71,37 @@ export async function saveDailyEntries(
   const location = await resolveLocation(manualPlace);
   const date = todayIso();
 
-  const rows = entries
-    .map((e) => {
-      const text = e.text.trim();
-      if (e.checked) {
-        return {
-          box_id: e.boxId,
-          date,
-          entry_type: "no_symptoms" as const,
-          text_content: null,
-          location_snapshot: location,
-        };
-      }
-      if (text) {
-        return {
-          box_id: e.boxId,
-          date,
-          entry_type: "text" as const,
-          text_content: text,
-          location_snapshot: location,
-        };
-      }
-      return null;
-    })
-    .filter((r): r is NonNullable<typeof r> => r !== null);
+  const rows = (
+    await Promise.all(
+      entries.map(async (e) => {
+        const text = e.text.trim();
+        if (e.checked) {
+          return {
+            box_id: e.boxId,
+            date,
+            entry_type: "no_symptoms" as const,
+            text_content: null,
+            parsed_tags: null,
+            needs_review: false,
+            location_snapshot: location,
+          };
+        }
+        if (text) {
+          const { categories, needsReview } = await classifySymptomText(text);
+          return {
+            box_id: e.boxId,
+            date,
+            entry_type: "text" as const,
+            text_content: text,
+            parsed_tags: { categories },
+            needs_review: needsReview,
+            location_snapshot: location,
+          };
+        }
+        return null;
+      }),
+    )
+  ).filter((r): r is NonNullable<typeof r> => r !== null);
 
   if (rows.length === 0) {
     return { error: "Nothing to save yet — check a box or add a note.", ok: false };
